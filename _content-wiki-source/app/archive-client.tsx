@@ -212,12 +212,12 @@ export default function ArchiveClient({ vodEndpoint = "/api/vods" }: { vodEndpoi
     liveItems.forEach((item) => {
       const existing = byId.get(item.id);
       if (existing) {
-        byId.set(item.id, { ...existing, durationSeconds: item.durationSeconds ?? existing.durationSeconds, thumbnailUrl: item.thumbnailUrl ?? existing.thumbnailUrl });
+        byId.set(item.id, normalizeItem(item));
       } else {
         byId.set(item.id, normalizeItem({
           id: item.id, title: item.title, broadcastTitle: item.title,
           date: item.date, url: item.url, rating: 0, auto: true,
-          durationSeconds: item.durationSeconds, thumbnailUrl: item.thumbnailUrl ?? undefined,
+          durationSeconds: item.durationSeconds, thumbnailUrl: item.thumbnailUrl,
         }));
       }
     });

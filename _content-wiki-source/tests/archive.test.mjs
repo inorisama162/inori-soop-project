@@ -163,7 +163,7 @@ test('compatibility normalization uses shared tags and does not overwrite review
   assert.deepEqual(normalizeItem(initialReview.find(item => item.id === 210079829)), byId.get(210079829));
   const fresh = normalizeItem({ id: 1, date: '2026-11-11', title: '명조 스토리 + 니케 가챠' });
   assert.ok(fresh.tags.includes('명조') && fresh.tags.includes('니케') && fresh.tags.includes('가챠'));
-  assert.deepEqual(fresh.groups, ['니케']);
+  assert.deepEqual(fresh.groups, ['기타 서브컬쳐', '니케']);
   assert.equal(fresh.stories[0].game, 'nikke');
   assert.equal(fresh.stories[0].kind, 'other');
   assert.ok(!inferTags('소통 그리고 의식의 흐름 방송').includes('그림'));
@@ -225,4 +225,38 @@ test('SOOP thumbnail edits replace archived images while manual story classifica
   assert.equal(updated.thumbnailUrl, 'https://videoimg.sooplive.com/new-thumbnail.jpg');
   assert.deepEqual(updated.stories, original.stories);
   assert.deepEqual(updated.groups, original.groups);
+  assert.equal(normalizeItem({ ...original, thumbnailUrl: null }).thumbnailUrl, undefined);
+  assert.equal(normalizeItem({ id: original.id, title: original.title, date: original.date }).thumbnailUrl, original.thumbnailUrl);
+});
+
+test('new content reaches the existing category filters while mixed story broadcasts keep both groups', () => {
+  for (const [id, filter] of [
+    [213271915, 'asmr'], [213769763, 'motion'], [214967467, 'external'],
+    [215142583, 'original'], [215066889, 'original'], [214525453, 'original'],
+    [213265875, 'original'], [212552903, 'original'], [213365057, 'original'],
+  ]) assert.ok(matchesFilter(current.get(id), filter), `Missing category ${filter}: ${id}`);
+  assert.ok(matchesFilter(current.get(212552903), 'nikke'));
+  assert.ok(matchesFilter(current.get(213365057), 'limbus'));
+  assert.ok(!matchesFilter(current.get(215142583), 'motion'));
+  assert.ok(!current.get(215142583).tags.includes('풀트·모캡'));
+  assert.deepEqual(current.get(214431457).groups, []);
+  assert.deepEqual(current.get(215406397).groups, []);
+  assert.deepEqual(fresh('소통 카페').groups, []);
+  assert.deepEqual(fresh('모캡 티저 공개').groups, []);
+  assert.ok(matchesFilter(fresh('지하돌 메이플 게임 합방'), 'undergroundGame'));
+  assert.ok(matchesFilter(fresh('명조 찍먹'), 'storyGames'));
+});
+
+test('recent server, birthday, food and mobile broadcasts have compact searchable tags', () => {
+  const server = current.get(215406397);
+  assert.ok(server.tags.includes('마크서버'));
+  assert.ok(matchesSearch(server, '마인크래프트'));
+  assert.ok(!server.tags.includes('하이퍼드'));
+  for (const tag of ['이벤트', '술먹방']) assert.ok(current.get(215066889).tags.includes(tag));
+  for (const tag of ['이벤트', '시청자참여']) assert.ok(current.get(215142583).tags.includes(tag));
+  assert.ok(current.get(214547635).tags.includes('토크·소통'));
+  assert.ok(current.get(212601087).tags.includes('먹방'));
+  assert.ok(current.get(213507541).tags.includes('모바일 방송'));
+  assert.ok(!fresh('집에서 잠깐 눕방').tags.includes('모바일 방송'));
+  assert.deepEqual(curateTags(inferTags('페이크북')), ['종합게임']);
 });
